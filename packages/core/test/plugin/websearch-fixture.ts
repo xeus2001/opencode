@@ -40,10 +40,17 @@ const http = Layer.succeed(
     Effect.sync(() => {
       signals.push(signal)
       if (request.body._tag !== "Uint8Array") throw new Error(`Unexpected request body: ${request.body._tag}`)
+      const raw = new TextDecoder().decode(request.body.body)
       requests.push({
         url: request.url,
         headers: request.headers,
-        body: JSON.parse(new TextDecoder().decode(request.body.body)),
+        body: (() => {
+          try {
+            return JSON.parse(raw)
+          } catch {
+            return raw
+          }
+        })(),
       })
       return HttpClientResponse.fromWeb(
         request,
